@@ -89,6 +89,41 @@ func (q *Queries) GetAllFeeds(ctx context.Context) ([]Feed, error) {
 	return items, nil
 }
 
+const getAllFeedsAndUserNames = `-- name: GetAllFeedsAndUserNames :many
+SELECT feeds.name, feeds.url, users.name FROM feeds
+INNER JOIN users
+ ON feeds.user_id = users.id
+`
+
+type GetAllFeedsAndUserNamesRow struct {
+	Name   string
+	Url    string
+	Name_2 string
+}
+
+func (q *Queries) GetAllFeedsAndUserNames(ctx context.Context) ([]GetAllFeedsAndUserNamesRow, error) {
+	rows, err := q.db.QueryContext(ctx, getAllFeedsAndUserNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllFeedsAndUserNamesRow
+	for rows.Next() {
+		var i GetAllFeedsAndUserNamesRow
+		if err := rows.Scan(&i.Name, &i.Url, &i.Name_2); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getFeed = `-- name: GetFeed :one
 SELECT id, created_at, updated_at, name, url, user_id FROM feeds 
 WHERE name = $1

@@ -16,3 +16,9 @@ WHERE name = $1;
 
 -- name: GetAllFeeds :many
 SELECT * FROM feeds;
+
+-- name: GetAllFeedsAndUserNames :many
+SELECT feeds.name, feeds.url, users.name FROM feeds
+INNER JOIN users
+ ON feeds.user_id = users.id;
+

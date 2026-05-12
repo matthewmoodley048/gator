@@ -156,6 +156,23 @@ func HandlerReset(s *State, cmd Command) error {
 	return nil
 }
 
+func HandlerFetchAllFeeds(s *State, cmd Command) error {
+	feeds, err := s.DB.GetAllFeedsAndUserNames(context.Background())
+	if err != nil {
+		return err
+	}
+
+	if len(feeds) == 0 {
+		fmt.Printf("no feeds found.")
+		return nil
+	}
+
+	for _, feed := range feeds {
+		fmt.Printf("*%s %s %s\n", feed.Name, feed.Url, feed.Name_2)
+	}
+	return nil
+}
+
 func HandlerGetUsers(s *State, cmd Command) error {
 	users, err := s.DB.GetUsers(context.Background())
 	if err != nil {
