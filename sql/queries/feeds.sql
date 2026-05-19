@@ -12,10 +12,14 @@ RETURNING *;
 
 -- name: GetFeed :one
 SELECT * FROM feeds 
-WHERE name = $1;
+WHERE url = $1;
 
 -- name: GetAllFeeds :many
 SELECT * FROM feeds;
+
+-- name: GetAllUserFeeds :many
+SELECT name FROM feeds
+WHERE user_id = $1;
 
 -- name: GetAllFeedsAndUserNames :many
 SELECT feeds.name, feeds.url, users.name FROM feeds

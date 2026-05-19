@@ -107,17 +107,12 @@ func HandlerAgg(s *State, cmd Command) error {
 	return nil
 }
 
-func HandlerAddFeed(s *State, cmd Command) error {
+func HandlerAddFeed(s *State, cmd Command, user database.User) error {
 	if len(cmd.Args) == 0 {
 		return errors.New("name and url cannot be empty")
 	}
 	if len(cmd.Args) == 1 {
 		return errors.New("url cannot be empty")
-	}
-
-	user, err := s.DB.GetUser(context.Background(), s.Cfg.UserName)
-	if err != nil {
-		return err
 	}
 
 	arg := database.AddFeedParams{
@@ -133,7 +128,64 @@ func HandlerAddFeed(s *State, cmd Command) error {
 	if err != nil {
 		return err
 	}
+
+	follow := database.CreateFeedFollowParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		FeedID:    arg.ID,
+		UserID:    user.ID,
+	}
+
+	res1, err := s.DB.CreateFeedFollow(context.Background(), follow)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("%v %v", res, res1)
+	return nil
+}
+
+func HandlerFollow(s *State, cmd Command, user database.User) error {
+	if len(cmd.Args) == 0 {
+		return errors.New("url cannot be empty")
+	}
+
+	feed, err := s.DB.GetFeed(context.Background(), cmd.Args[0])
+	if err != nil {
+		return err
+	}
+
+	arg := database.CreateFeedFollowParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		FeedID:    feed.ID,
+		UserID:    user.ID,
+	}
+
+	res, err := s.DB.CreateFeedFollow(context.Background(), arg)
+	if err != nil {
+		return err
+	}
 	fmt.Printf("%v", res)
+	return nil
+}
+
+func HandlerUnFollow(s *State, cmd Command, user database.User) error {
+	if len(cmd.Args) == 0 {
+		return errors.New("url cannot be empty")
+	}
+	arg := database.RemoveFeedFollowParams{
+		Url:  cmd.Args[0],
+		Name: user.Name,
+	}
+
+	err := s.DB.RemoveFeedFollow(context.Background(), arg)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -169,6 +221,23 @@ func HandlerFetchAllFeeds(s *State, cmd Command) error {
 
 	for _, feed := range feeds {
 		fmt.Printf("*%s %s %s\n", feed.Name, feed.Url, feed.Name_2)
+	}
+	return nil
+}
+
+func HandlerFollowing(s *State, cmd Command, user database.User) error {
+	feeds, err := s.DB.GetFeedFollowsForUser(context.Background(), user.ID)
+	if err != nil {
+		return err
+	}
+
+	if len(feeds) == 0 {
+		fmt.Printf("no feeds found.")
+		return nil
+	}
+
+	for _, feed := range feeds {
+		fmt.Printf("*%s\n", feed)
 	}
 	return nil
 }
@@ -228,11 +297,11 @@ func HandlerLogin(s *State, cmd Command) error {
 	if len(cmd.Args) == 0 {
 		return errors.New("please enter a username")
 	}
-
 	user, err := s.DB.GetUser(context.Background(), cmd.Args[0])
 	if err != nil {
 		return err
 	}
+
 	s.Cfg.UserName = user.Name
 	err = config.UpdateConfig(*s.Cfg)
 	if err != nil {
@@ -240,4 +309,14 @@ func HandlerLogin(s *State, cmd Command) error {
 	}
 	fmt.Printf("User %s has been set", cmd.Args[0])
 	return nil
+}
+
+func MiddlewareLoggedIn(handler func(s *State, cmd Command, user database.User) error) func(*State, Command) error {
+	return func(s *State, cmd Command) error {
+		user, err := s.DB.GetUser(context.Background(), s.Cfg.UserName)
+		if err != nil {
+			return err
+		}
+		return handler(s, cmd, user)
+	}
 }

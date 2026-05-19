@@ -32,8 +32,13 @@ func main() {
 
 	cmds.Register("users", commands.HandlerGetUsers)
 	cmds.Register("agg", commands.HandlerAgg)
-	cmds.Register("addfeed", commands.HandlerAddFeed)
+
+	cmds.Register("addfeed", commands.MiddlewareLoggedIn(commands.HandlerAddFeed))
 	cmds.Register("feeds", commands.HandlerFetchAllFeeds)
+	cmds.Register("unfollow", commands.MiddlewareLoggedIn(commands.HandlerUnFollow))
+	cmds.Register("follow", commands.MiddlewareLoggedIn(commands.HandlerFollow))
+	cmds.Register("following", commands.MiddlewareLoggedIn(commands.HandlerFollowing))
+
 	args := os.Args
 
 	if len(args) < 2 {
