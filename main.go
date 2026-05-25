@@ -39,6 +39,7 @@ func main() {
 	cmds.Register("follow", commands.MiddlewareLoggedIn(commands.HandlerFollow))
 	cmds.Register("following", commands.MiddlewareLoggedIn(commands.HandlerFollowing))
 	cmds.Register("scrapeFeeds", commands.HandlerScrapeFeeds)
+	cmds.Register("browse", commands.HandlerBrowse)
 	args := os.Args
 
 	if len(args) < 2 {

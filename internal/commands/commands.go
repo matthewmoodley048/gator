@@ -2,6 +2,7 @@ package internal
 
 import (
 	"context"
+	"database/sql"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -202,8 +204,50 @@ func scrapeFeeds(s *State) error {
 	if e != nil {
 		return e
 	}
+
 	for _, feedItem := range feed.Channel.Item {
 		fmt.Printf("*%s\n", feedItem.Title)
+		item := database.CreatePostParams{
+			ID:          uuid.New(),
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+			Url:         feedItem.Link,
+			Title:       feedItem.Title,
+			Description: sql.NullString{String: feedItem.Description, Valid: feedItem.Description != ""},
+			PublishedAt: sql.NullString{String: feedItem.PubDate, Valid: feedItem.Description != ""},
+			FeedID:      feedToFetch.ID,
+		}
+
+		err = s.DB.CreatePost(context.Background(), item)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func HandlerBrowse(s *State, cmd Command) error {
+	limit := 2
+	if len(cmd.Args) > 0 {
+		val, e := strconv.Atoi(cmd.Args[0])
+		if e != nil {
+			return e
+		}
+		limit = val
+	}
+
+	feeds, err := s.DB.GetPostsForUser(context.Background(), int32(limit))
+	if err != nil {
+		return err
+	}
+
+	if len(feeds) == 0 {
+		fmt.Printf("no posts found.")
+		return nil
+	}
+
+	for _, feed := range feeds {
+		fmt.Printf("*%s %s %s\n", feed.Title, feed.Url, feed.Description.String)
 	}
 	return nil
 }
