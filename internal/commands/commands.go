@@ -189,6 +189,47 @@ func HandlerUnFollow(s *State, cmd Command, user database.User) error {
 	return nil
 }
 
+func scrapeFeeds(s *State) error {
+	feedToFetch, err := s.DB.GetNextFeedToFetch(context.Background())
+	if err != nil {
+		return err
+	}
+	err = s.DB.MarkFeedFetched(context.Background(), feedToFetch.ID)
+	if err != nil {
+		return err
+	}
+	feed, e := fetchFeed(context.Background(), feedToFetch.Url)
+	if e != nil {
+		return e
+	}
+	for _, feedItem := range feed.Channel.Item {
+		fmt.Printf("*%s\n", feedItem.Title)
+	}
+	return nil
+}
+
+func HandlerScrapeFeeds(s *State, cmd Command) error {
+	if len(cmd.Args) <= 0 {
+		return errors.New("no request rate specified")
+	}
+	fetchRate, err := time.ParseDuration(cmd.Args[0])
+	if err != nil {
+		return err
+	}
+	ticker := time.NewTicker(fetchRate)
+	fmt.Printf("Collecting feeds every %d", fetchRate)
+	err = scrapeFeeds(s)
+	if err != nil {
+		return err
+	}
+	for ; ; <-ticker.C {
+		err := scrapeFeeds(s)
+		if err != nil {
+			return err
+		}
+	}
+}
+
 func (c *Commands) Register(name string, f func(*State, Command) error) {
 	c.Cmds[name] = f
 }

@@ -38,7 +38,7 @@ func main() {
 	cmds.Register("unfollow", commands.MiddlewareLoggedIn(commands.HandlerUnFollow))
 	cmds.Register("follow", commands.MiddlewareLoggedIn(commands.HandlerFollow))
 	cmds.Register("following", commands.MiddlewareLoggedIn(commands.HandlerFollowing))
-
+	cmds.Register("scrapeFeeds", commands.HandlerScrapeFeeds)
 	args := os.Args
 
 	if len(args) < 2 {
